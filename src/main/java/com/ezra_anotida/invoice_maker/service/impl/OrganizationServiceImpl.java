@@ -75,8 +75,7 @@ public class OrganizationServiceImpl implements OrganizationService {
 
         String normalizedSlug = normalizeRequiredSlug(slug);
 
-        Organization organization =
-                organizationRepository
+        Organization organization = organizationRepository
                         .findBySlugIgnoreCase(normalizedSlug)
                         .orElseThrow(() -> new ResourceNotFoundException("Organization", "slug", normalizedSlug));
 

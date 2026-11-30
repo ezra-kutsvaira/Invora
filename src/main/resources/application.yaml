@@ -44,6 +44,9 @@ spring:
 
 invora:
   security:
+
+    allowed-origins: "${ALLOWED_ORIGINS:http://localhost:3000}"
+
     issuer: "${JWT_ISSUER:invora-api}"
     audience: "${JWT_AUDIENCE:invora-client}"
 
