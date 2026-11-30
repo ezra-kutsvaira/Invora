@@ -32,7 +32,7 @@ public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint {
         SecurityErrorResponse body = new SecurityErrorResponse(clock.instant(),
                 HttpStatus.UNAUTHORIZED.value(),
                 HttpStatus.UNAUTHORIZED.getReasonPhrase(),
-                "Authentication is required", 
+                "Authentication is required",
                 request.getRequestURI()
         );
 

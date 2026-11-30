@@ -90,7 +90,7 @@ public final class InvoraUserDetails implements UserDetails {
 
     @Override
     public boolean isAccountNonLocked(){
-        return true;
+        return accountNonLocked;
     }
 
     @Override

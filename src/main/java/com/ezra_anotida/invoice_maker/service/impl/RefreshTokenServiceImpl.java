@@ -57,7 +57,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
 
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = {RefreshTokenReuseException.class, InvalidRefreshTokenException.class})
     public RotatedRefreshToken rotate(String rawRefreshToken) {
 
         if(rawRefreshToken == null || rawRefreshToken.isBlank()){

@@ -11,6 +11,8 @@ import com.ezra_anotida.invoice_maker.exception.InvalidResourceStateException;
 import com.ezra_anotida.invoice_maker.exception.ResourceNotFoundException;
 import com.ezra_anotida.invoice_maker.repository.*;
 import com.ezra_anotida.invoice_maker.service.InvoiceService;
+import com.ezra_anotida.invoice_maker.service.OrganizationAuthorizationService;
+import com.ezra_anotida.invoice_maker.security.authorization.OrganizationPermission;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
@@ -26,19 +28,20 @@ public class InvoiceServiceImpl implements InvoiceService {
     private final OrganizationRepository organizationRepository;
     private final InvoiceMapper invoiceMapper;
     private final InvoiceCalculationService calculationService;
+    private final OrganizationAuthorizationService authorizationService;
 
-    public InvoiceServiceImpl(InvoiceRepository invoiceRepository, CustomerRepository customerRepository,
-                              OrganizationRepository organizationRepository, InvoiceMapper invoiceMapper,
-                              InvoiceCalculationService calculationService) {
+    public InvoiceServiceImpl(InvoiceRepository invoiceRepository, CustomerRepository customerRepository, OrganizationRepository organizationRepository, InvoiceMapper invoiceMapper, InvoiceCalculationService calculationService, OrganizationAuthorizationService authorizationService) {
         this.invoiceRepository = invoiceRepository;
         this.customerRepository = customerRepository;
         this.organizationRepository = organizationRepository;
         this.invoiceMapper = invoiceMapper;
         this.calculationService = calculationService;
+        this.authorizationService = authorizationService;
     }
 
     @Override
     public InvoiceResponse createInvoice(Long organizationId, CreateInvoiceRequest request) {
+        authorizationService.requirePermission(organizationId, OrganizationPermission.INVOICE_CREATE);
         Organization organization = findActiveOrganization(organizationId);
         validateDates(request.invoiceDate(), request.dueDate());
         Customer customer = findActiveCustomer(organizationId, request.customerId());
@@ -52,13 +55,17 @@ public class InvoiceServiceImpl implements InvoiceService {
         return invoiceMapper.toResponse(invoiceRepository.save(invoice));
     }
 
-    @Override @Transactional(readOnly = true)
+    @Override
+    @Transactional(readOnly = true)
     public InvoiceResponse getInvoiceById(Long organizationId, Long invoiceId) {
+        authorizationService.requirePermission(organizationId, OrganizationPermission.INVOICE_READ);
         return invoiceMapper.toResponse(findInvoice(organizationId, invoiceId));
     }
 
-    @Override @Transactional(readOnly = true)
+    @Override
+    @Transactional(readOnly = true)
     public InvoiceResponse getInvoiceByInvoiceNumber(Long organizationId, String invoiceNumber) {
+        authorizationService.requirePermission(organizationId, OrganizationPermission.INVOICE_READ);
         findActiveOrganization(organizationId);
         if (invoiceNumber == null || invoiceNumber.isBlank()) throw new InvalidRequestException("Invoice number cannot be empty");
         String normalized = invoiceNumber.trim();
@@ -66,26 +73,33 @@ public class InvoiceServiceImpl implements InvoiceService {
                 .orElseThrow(() -> new ResourceNotFoundException("Invoice", "number", normalized)));
     }
 
-    @Override @Transactional(readOnly = true)
+    @Override
+    @Transactional(readOnly = true)
     public List<InvoiceResponse> getAllInvoices(Long organizationId) {
+        authorizationService.requirePermission(organizationId, OrganizationPermission.INVOICE_READ);
         findActiveOrganization(organizationId);
         return invoiceMapper.toResponseList(invoiceRepository.findByOrganizationId(organizationId));
     }
 
-    @Override @Transactional(readOnly = true)
+    @Override
+    @Transactional(readOnly = true)
     public List<InvoiceSummaryResponse> getInvoiceSummaries(Long organizationId) {
+        authorizationService.requirePermission(organizationId, OrganizationPermission.INVOICE_READ);
         findActiveOrganization(organizationId);
         return invoiceMapper.toSummaryResponseList(invoiceRepository.findByOrganizationId(organizationId));
     }
 
-    @Override @Transactional(readOnly = true)
+    @Override
+    @Transactional(readOnly = true)
     public List<InvoiceResponse> getInvoicesByCustomer(Long organizationId, Long customerId) {
+        authorizationService.requirePermission(organizationId, OrganizationPermission.INVOICE_READ);
         Customer customer = findCustomer(organizationId, customerId);
         return invoiceMapper.toResponseList(invoiceRepository.findByOrganizationIdAndCustomer(organizationId, customer));
     }
 
     @Override
     public InvoiceResponse updateInvoice(Long organizationId, Long invoiceId, UpdateInvoiceRequest request) {
+        authorizationService.requirePermission(organizationId, OrganizationPermission.INVOICE_UPDATE);
 
         Invoice invoice = findInvoice(organizationId, invoiceId);
 
@@ -112,6 +126,7 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     @Override
     public InvoiceResponse issueInvoice(Long organizationId, Long invoiceId) {
+        authorizationService.requirePermission(organizationId, OrganizationPermission.INVOICE_ISSUE);
 
         Invoice invoice = findInvoice(organizationId, invoiceId);
 
@@ -130,6 +145,7 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     @Override
     public InvoiceResponse cancelInvoice(Long organizationId, Long invoiceId) {
+        authorizationService.requirePermission(organizationId, OrganizationPermission.INVOICE_CANCEL);
 
         Invoice invoice = findInvoice(organizationId, invoiceId);
 
@@ -152,6 +168,7 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     @Override
     public void deleteInvoice(Long organizationId, Long invoiceId) {
+        authorizationService.requirePermission(organizationId, OrganizationPermission.INVOICE_DELETE);
 
         Invoice invoice = findInvoice(organizationId, invoiceId);
 
