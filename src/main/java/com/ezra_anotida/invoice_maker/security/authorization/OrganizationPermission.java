@@ -1,10 +1,33 @@
 package com.ezra_anotida.invoice_maker.security.authorization;
 
 public enum OrganizationPermission {
+
+    ORGANIZATION_READ,
+    ORGANIZATION_MANAGE,
+
+    MEMBERSHIP_READ,
+    MEMBERSHIP_MANAGE,
+
+    CUSTOMER_READ,
+    CUSTOMER_MANAGE,
+
+    CURRENCY_READ,
+    CURRENCY_MANAGE,
+
+    COMPANY_PROFILE_READ,
+    COMPANY_PROFILE_MANAGE,
+
     INVOICE_READ,
     INVOICE_CREATE,
     INVOICE_UPDATE,
     INVOICE_ISSUE,
     INVOICE_CANCEL,
-    INVOICE_DELETE
+    INVOICE_DELETE,
+
+    PAYMENT_READ,
+    PAYMENT_RECORD,
+    PAYMENT_UPDATE,
+    PAYMENT_DELETE,
+
+    AUDIT_READ
 }

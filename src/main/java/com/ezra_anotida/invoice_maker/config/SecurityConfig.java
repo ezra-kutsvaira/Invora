@@ -68,6 +68,8 @@ public class SecurityConfig {
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOrigins(origins);
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Origin"));
+        cors.setExposedHeaders(List.of("Location"));
         cors.setAllowCredentials(false);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
@@ -93,9 +95,23 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/auth/login",
                                 "/api/auth/refresh",
-                                "/api/auth/logout",
-                                "/error"
+                                "/api/auth/logout"
                         ).permitAll()
+                        .requestMatchers(
+                                "/api/auth/register",
+                                         "/api/auth/verify-email",
+                                         "/api/auth/resend-verification",
+                                         "/api/auth/forgot-password",
+                                          "/api/auth/reset-password"
+                                ).permitAll()
+
+                        .requestMatchers("error").permitAll()
+
+                        //Only if OpenAPI is installed and enabled
+
+                        .requestMatchers("/swagger-ui/**","/v3/api/docs/**")
+                        .permitAll()
+
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.decoder(jwtDecoder))
