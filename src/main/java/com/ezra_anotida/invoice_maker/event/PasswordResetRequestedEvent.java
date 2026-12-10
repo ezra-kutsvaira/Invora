@@ -1,4 +1,3 @@
 package com.ezra_anotida.invoice_maker.event;
 
-public class PasswordResetRequestedEvent {
-}
+public record PasswordResetRequestedEvent(String email, String name, String rawToken) { }

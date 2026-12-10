@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.ezra_anotida.invoice_maker.repository.CompanyProfileRepository;
 import com.ezra_anotida.invoice_maker.service.CompanyProfileService;
+import com.ezra_anotida.invoice_maker.service.OrganizationAuthorizationService;
+import com.ezra_anotida.invoice_maker.security.authorization.OrganizationPermission;
 
 @Service
 @Transactional
@@ -23,17 +25,21 @@ public class CompanyProfileServiceImpl implements CompanyProfileService {
     private final CompanyProfileRepository companyProfileRepository;
     private final CompanyProfileMapper companyProfileMapper;
     private final OrganizationRepository organizationRepository;
+    private final OrganizationAuthorizationService authorizationService;
 
 
-    public CompanyProfileServiceImpl(CompanyProfileRepository companyProfileRepository, CompanyProfileMapper companyProfileMapper, OrganizationRepository organizationRepository) {
+    public CompanyProfileServiceImpl(CompanyProfileRepository companyProfileRepository, CompanyProfileMapper companyProfileMapper, OrganizationRepository organizationRepository, OrganizationAuthorizationService authorizationService) {
         this.companyProfileRepository = companyProfileRepository;
         this.companyProfileMapper = companyProfileMapper;
         this.organizationRepository = organizationRepository;
+        this.authorizationService = authorizationService;
     }
 
 
     @Override
     public CompanyProfileResponse createCompanyProfile(Long organizationId, CreateCompanyProfileRequest request) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.COMPANY_PROFILE_MANAGE);
 
         validateCompanyProfileDoesNotExist(organizationId);
 
@@ -55,6 +61,8 @@ public class CompanyProfileServiceImpl implements CompanyProfileService {
     @Transactional(readOnly = true)
     public CompanyProfileResponse getCompanyProfile(Long organizationId) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.COMPANY_PROFILE_READ);
+
         CompanyProfile companyProfile = findActiveCompanyProfile(organizationId);
 
 
@@ -63,6 +71,8 @@ public class CompanyProfileServiceImpl implements CompanyProfileService {
 
     @Override
     public CompanyProfileResponse updateCompanyProfile(Long organizationId, UpdateCompanyProfileRequest request) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.COMPANY_PROFILE_MANAGE);
 
         CompanyProfile companyProfile = findActiveCompanyProfile(organizationId);
 

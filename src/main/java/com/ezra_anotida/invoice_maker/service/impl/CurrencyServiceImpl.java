@@ -12,6 +12,8 @@ import com.ezra_anotida.invoice_maker.exception.ResourceNotFoundException;
 import com.ezra_anotida.invoice_maker.repository.CurrencyRepository;
 import com.ezra_anotida.invoice_maker.repository.OrganizationRepository;
 import com.ezra_anotida.invoice_maker.service.CurrencyService;
+import com.ezra_anotida.invoice_maker.service.OrganizationAuthorizationService;
+import com.ezra_anotida.invoice_maker.security.authorization.OrganizationPermission;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
@@ -22,15 +24,19 @@ public class CurrencyServiceImpl implements CurrencyService {
     private final CurrencyRepository currencyRepository;
     private final OrganizationRepository organizationRepository;
     private final CurrencyMapper currencyMapper;
+    private final OrganizationAuthorizationService authorizationService;
 
-    public CurrencyServiceImpl(CurrencyRepository currencyRepository, OrganizationRepository organizationRepository, CurrencyMapper currencyMapper) {
+    public CurrencyServiceImpl(CurrencyRepository currencyRepository, OrganizationRepository organizationRepository, CurrencyMapper currencyMapper, OrganizationAuthorizationService authorizationService) {
         this.currencyRepository = currencyRepository;
         this.organizationRepository = organizationRepository;
         this.currencyMapper = currencyMapper;
+        this.authorizationService = authorizationService;
     }
 
     @Override
     public CurrencyResponse createCurrency(Long organizationId, CreateCurrencyRequest request) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.CURRENCY_MANAGE);
 
         Organization organization = findActiveOrganization(organizationId);
 
@@ -59,11 +65,15 @@ public class CurrencyServiceImpl implements CurrencyService {
     @Override @Transactional(readOnly = true)
     public CurrencyResponse getCurrencyById(Long organizationId, Long currencyId) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.CURRENCY_READ);
+
         return currencyMapper.toResponse(findCurrency(organizationId, currencyId));
     }
 
     @Override @Transactional(readOnly = true)
     public CurrencyResponse getCurrencyByCode(Long organizationId, String code) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.CURRENCY_READ);
 
         findActiveOrganization(organizationId);
 
@@ -78,6 +88,8 @@ public class CurrencyServiceImpl implements CurrencyService {
     @Override @Transactional(readOnly = true)
     public CurrencyResponse getDefaultCurrency(Long organizationId) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.CURRENCY_READ);
+
         findActiveOrganization(organizationId);
 
         return currencyMapper.toResponse(currencyRepository.findByOrganizationIdAndDefaultCurrencyTrue(organizationId)
@@ -88,6 +100,8 @@ public class CurrencyServiceImpl implements CurrencyService {
     @Override @Transactional(readOnly = true)
     public List<CurrencyResponse> getAllCurrencies(Long organizationId) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.CURRENCY_READ);
+
         findActiveOrganization(organizationId);
 
         return currencyMapper.toResponseList(currencyRepository.findByOrganizationId(organizationId));
@@ -95,6 +109,8 @@ public class CurrencyServiceImpl implements CurrencyService {
 
     @Override
     public CurrencyResponse updateCurrency(Long organizationId, Long currencyId, UpdateCurrencyRequest request) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.CURRENCY_MANAGE);
 
         Currency currency = findCurrency(organizationId, currencyId);
 
@@ -120,6 +136,8 @@ public class CurrencyServiceImpl implements CurrencyService {
     @Override
     public CurrencyResponse setDefaultCurrency(Long organizationId, Long currencyId) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.CURRENCY_MANAGE);
+
         Currency currency = findCurrency(organizationId, currencyId);
 
         if (!Boolean.TRUE.equals(currency.getActive())) {
@@ -140,6 +158,8 @@ public class CurrencyServiceImpl implements CurrencyService {
 
     @Override
     public void deactivateCurrency(Long organizationId, Long currencyId) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.CURRENCY_MANAGE);
 
         Currency currency = findCurrency(organizationId, currencyId);
 

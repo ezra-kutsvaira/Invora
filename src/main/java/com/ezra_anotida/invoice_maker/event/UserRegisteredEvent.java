@@ -1,4 +1,3 @@
 package com.ezra_anotida.invoice_maker.event;
 
-public class UserRegisteredEvent {
-}
+public record UserRegisteredEvent(String email, String name, String rawToken) { }

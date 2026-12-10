@@ -34,3 +34,6 @@ build/
 
 #JWT Signing Keys
 keys/*pem
+
+# Local environment secrets
+.env

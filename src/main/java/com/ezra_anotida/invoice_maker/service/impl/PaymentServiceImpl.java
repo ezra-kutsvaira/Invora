@@ -10,6 +10,9 @@ import com.ezra_anotida.invoice_maker.exception.InvalidResourceStateException;
 import com.ezra_anotida.invoice_maker.exception.ResourceNotFoundException;
 import com.ezra_anotida.invoice_maker.repository.*;
 import com.ezra_anotida.invoice_maker.service.PaymentService;
+import com.ezra_anotida.invoice_maker.service.AuditLogService;
+import com.ezra_anotida.invoice_maker.service.OrganizationAuthorizationService;
+import com.ezra_anotida.invoice_maker.security.authorization.OrganizationPermission;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
@@ -22,16 +25,22 @@ public class PaymentServiceImpl implements PaymentService {
     private final InvoiceRepository invoiceRepository;
     private final PaymentMapper mapper;
     private final InvoiceCalculationService calculationService;
+    private final AuditLogService auditLogService;
+    private final OrganizationAuthorizationService authorizationService;
 
-    public PaymentServiceImpl(PaymentRepository paymentRepository, InvoiceRepository invoiceRepository, PaymentMapper mapper, InvoiceCalculationService calculationService) {
+    public PaymentServiceImpl(PaymentRepository paymentRepository, InvoiceRepository invoiceRepository, PaymentMapper mapper, InvoiceCalculationService calculationService, AuditLogService auditLogService, OrganizationAuthorizationService authorizationService) {
         this.paymentRepository = paymentRepository;
         this.invoiceRepository = invoiceRepository;
         this.mapper = mapper;
         this.calculationService = calculationService;
+        this.auditLogService = auditLogService;
+        this.authorizationService = authorizationService;
     }
 
     @Override
     public PaymentResponse recordPayment(Long organizationId, Long invoiceId, CreatePaymentRequest request) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.PAYMENT_RECORD);
 
         Invoice invoice = findInvoice(organizationId, invoiceId);
 
@@ -51,11 +60,15 @@ public class PaymentServiceImpl implements PaymentService {
 
         updateStatus(invoice);
 
+        auditLogService.logAction(organizationId, "PAYMENT_RECORDED", "Payment", saved.getId(), "Invoice " + invoice.getInvoiceNumber());
+
         return mapper.toResponse(saved);
     }
 
     @Override @Transactional(readOnly = true)
     public PaymentResponse getPaymentById(Long organizationId, Long paymentId) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.PAYMENT_READ);
 
         return mapper.toResponse(findPayment(organizationId, paymentId));
     }
@@ -63,11 +76,15 @@ public class PaymentServiceImpl implements PaymentService {
     @Override @Transactional(readOnly = true)
     public List<PaymentResponse> getAllPayments(Long organizationId) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.PAYMENT_READ);
+
         return mapper.toResponseList(paymentRepository.findByInvoice_Organization_Id(organizationId));
     }
 
     @Override @Transactional(readOnly = true)
     public List<PaymentResponse> getPaymentsByInvoice(Long organizationId, Long invoiceId) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.PAYMENT_READ);
 
         findInvoice(organizationId, invoiceId);
 
@@ -76,6 +93,8 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     public PaymentResponse updatePayment(Long organizationId, Long paymentId, UpdatePaymentRequest request) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.PAYMENT_UPDATE);
 
         Payment payment = findPayment(organizationId, paymentId);
 
@@ -100,11 +119,15 @@ public class PaymentServiceImpl implements PaymentService {
 
         updateStatus(invoice);
 
+        auditLogService.logAction(organizationId, "PAYMENT_UPDATED", "Payment", saved.getId(), "Invoice " + invoice.getInvoiceNumber());
+
         return mapper.toResponse(saved);
     }
 
     @Override
     public void deletePayment(Long organizationId, Long paymentId) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.PAYMENT_DELETE);
 
         Payment payment = findPayment(organizationId, paymentId);
 
@@ -117,6 +140,8 @@ public class PaymentServiceImpl implements PaymentService {
         recalculate(invoice);
 
         updateStatus(invoice);
+
+        auditLogService.logAction(organizationId, "PAYMENT_DELETED", "Payment", paymentId, "Invoice " + invoice.getInvoiceNumber());
     }
 
     private Payment findPayment(Long organizationId, Long paymentId) {

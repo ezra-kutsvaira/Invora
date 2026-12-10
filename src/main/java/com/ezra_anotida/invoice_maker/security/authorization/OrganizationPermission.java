@@ -11,6 +11,9 @@ public enum OrganizationPermission {
     CUSTOMER_READ,
     CUSTOMER_MANAGE,
 
+    PRODUCT_READ,
+    PRODUCT_MANAGE,
+
     CURRENCY_READ,
     CURRENCY_MANAGE,
 

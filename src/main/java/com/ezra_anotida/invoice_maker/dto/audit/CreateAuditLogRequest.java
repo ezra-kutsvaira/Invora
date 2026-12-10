@@ -20,7 +20,7 @@ public record CreateAuditLogRequest(
         @Size(max = 2000, message = "Details cannot exceed 2000 characters")
         String details,
 
-        @Size(max = 25, message = "Performed by cannot exceed 250 characters")
+        @Size(max = 255, message = "Performed by cannot exceed 255 characters")
         String performedBy
 ) {
 }

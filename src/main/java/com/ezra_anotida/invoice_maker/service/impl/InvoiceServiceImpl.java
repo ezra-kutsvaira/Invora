@@ -11,6 +11,7 @@ import com.ezra_anotida.invoice_maker.exception.InvalidResourceStateException;
 import com.ezra_anotida.invoice_maker.exception.ResourceNotFoundException;
 import com.ezra_anotida.invoice_maker.repository.*;
 import com.ezra_anotida.invoice_maker.service.InvoiceService;
+import com.ezra_anotida.invoice_maker.service.AuditLogService;
 import com.ezra_anotida.invoice_maker.service.OrganizationAuthorizationService;
 import com.ezra_anotida.invoice_maker.security.authorization.OrganizationPermission;
 import org.springframework.stereotype.Service;
@@ -29,14 +30,16 @@ public class InvoiceServiceImpl implements InvoiceService {
     private final InvoiceMapper invoiceMapper;
     private final InvoiceCalculationService calculationService;
     private final OrganizationAuthorizationService authorizationService;
+    private final AuditLogService auditLogService;
 
-    public InvoiceServiceImpl(InvoiceRepository invoiceRepository, CustomerRepository customerRepository, OrganizationRepository organizationRepository, InvoiceMapper invoiceMapper, InvoiceCalculationService calculationService, OrganizationAuthorizationService authorizationService) {
+    public InvoiceServiceImpl(InvoiceRepository invoiceRepository, CustomerRepository customerRepository, OrganizationRepository organizationRepository, InvoiceMapper invoiceMapper, InvoiceCalculationService calculationService, OrganizationAuthorizationService authorizationService, AuditLogService auditLogService) {
         this.invoiceRepository = invoiceRepository;
         this.customerRepository = customerRepository;
         this.organizationRepository = organizationRepository;
         this.invoiceMapper = invoiceMapper;
         this.calculationService = calculationService;
         this.authorizationService = authorizationService;
+        this.auditLogService = auditLogService;
     }
 
     @Override
@@ -52,7 +55,9 @@ public class InvoiceServiceImpl implements InvoiceService {
         invoice.setStatus(InvoiceStatus.DRAFT);
         bindItems(invoice);
         calculationService.recalculateInvoiceTotals(invoice);
-        return invoiceMapper.toResponse(invoiceRepository.save(invoice));
+        Invoice saved = invoiceRepository.save(invoice);
+        auditLogService.logAction(organizationId, "INVOICE_CREATED", "Invoice", saved.getId(), saved.getInvoiceNumber());
+        return invoiceMapper.toResponse(saved);
     }
 
     @Override
@@ -121,7 +126,9 @@ public class InvoiceServiceImpl implements InvoiceService {
 
         calculationService.recalculateInvoiceTotals(invoice);
 
-        return invoiceMapper.toResponse(invoiceRepository.save(invoice));
+        Invoice saved = invoiceRepository.save(invoice);
+        auditLogService.logAction(organizationId, "INVOICE_UPDATED", "Invoice", saved.getId(), saved.getInvoiceNumber());
+        return invoiceMapper.toResponse(saved);
     }
 
     @Override
@@ -140,7 +147,9 @@ public class InvoiceServiceImpl implements InvoiceService {
 
         invoice.setStatus(InvoiceStatus.SENT);
 
-        return invoiceMapper.toResponse(invoiceRepository.save(invoice));
+        Invoice saved = invoiceRepository.save(invoice);
+        auditLogService.logAction(organizationId, "INVOICE_ISSUED", "Invoice", saved.getId(), saved.getInvoiceNumber());
+        return invoiceMapper.toResponse(saved);
     }
 
     @Override
@@ -163,7 +172,9 @@ public class InvoiceServiceImpl implements InvoiceService {
 
         invoice.setStatus(InvoiceStatus.CANCELLED);
 
-        return invoiceMapper.toResponse(invoiceRepository.save(invoice));
+        Invoice saved = invoiceRepository.save(invoice);
+        auditLogService.logAction(organizationId, "INVOICE_CANCELLED", "Invoice", saved.getId(), saved.getInvoiceNumber());
+        return invoiceMapper.toResponse(saved);
     }
 
     @Override
@@ -175,6 +186,7 @@ public class InvoiceServiceImpl implements InvoiceService {
         requireDraft(invoice);
 
         invoiceRepository.delete(invoice);
+        auditLogService.logAction(organizationId, "INVOICE_DELETED", "Invoice", invoiceId, invoice.getInvoiceNumber());
     }
 
     private Invoice findInvoice(Long organizationId, Long invoiceId) {

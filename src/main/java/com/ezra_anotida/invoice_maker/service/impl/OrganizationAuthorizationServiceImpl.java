@@ -26,8 +26,7 @@ public class OrganizationAuthorizationServiceImpl implements OrganizationAuthori
             CurrentUserService currentUserService,
             OrganizationRepository organizationRepository,
             OrganizationMembershipRepository membershipRepository,
-            OrganizationRolePermissionResolver permissionResolver
-    ) {
+            OrganizationRolePermissionResolver permissionResolver) {
         this.currentUserService = currentUserService;
         this.organizationRepository = organizationRepository;
         this.membershipRepository = membershipRepository;
@@ -61,11 +60,17 @@ public class OrganizationAuthorizationServiceImpl implements OrganizationAuthori
                 return false;
             }
 
+            boolean organizationExists = organizationRepository.existsById(organizationId);
+            if (!organizationExists) {
+                return false;
+            }
+
             boolean organizationIsActive = organizationRepository
                     .findByIdAndStatus(organizationId, OrganizationStatus.ACTIVE)
                     .isPresent();
-
-            if(!organizationIsActive){
+            // Owners/admins must retain manage access to reactivate or unsuspend
+            // their workspace. All business data access requires an active org.
+            if (!organizationIsActive && permission != OrganizationPermission.ORGANIZATION_MANAGE) {
                 return false;
             }
 
@@ -77,7 +82,9 @@ public class OrganizationAuthorizationServiceImpl implements OrganizationAuthori
                     )
                     .orElse(null);
 
-            return membership != null && permissionResolver.allows(membership.getRole(), permission);
+            return membership != null
+                    && membership.getUser().isEnabled()
+                    && permissionResolver.allows(membership.getRole(), permission);
         }
     }
 
