@@ -1,6 +1,7 @@
 package com.ezra_anotida.invoice_maker.repository;
 
 import com.ezra_anotida.invoice_maker.entity.OrganizationMembership;
+import com.ezra_anotida.invoice_maker.entity.Organization;
 import com.ezra_anotida.invoice_maker.enums.MembershipStatus;
 import com.ezra_anotida.invoice_maker.enums.OrganizationRole;
 import org.springframework.data.domain.Page;
@@ -30,4 +31,34 @@ public interface OrganizationMembershipRepository extends JpaRepository<Organiza
     Page<OrganizationMembership> findByOrganizationIdAndStatus(Long organizationId, MembershipStatus status, Pageable pageable);
 
     long countByOrganizationIdAndRoleAndStatus(Long organizationId, OrganizationRole organizationRole , MembershipStatus membershipStatus);
+
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT membership.organization
+            FROM OrganizationMembership membership
+            WHERE membership.user.id = :userId
+              AND membership.status = :membershipStatus
+              AND membership.organization.status = :organizationStatus
+            """)
+    Page<Organization> findOrganizationsForUser(
+            @org.springframework.data.repository.query.Param("userId") Long userId,
+            @org.springframework.data.repository.query.Param("membershipStatus") MembershipStatus membershipStatus,
+            @org.springframework.data.repository.query.Param("organizationStatus") com.ezra_anotida.invoice_maker.enums.OrganizationStatus organizationStatus,
+            Pageable pageable
+    );
+
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT membership.organization
+            FROM OrganizationMembership membership
+            WHERE membership.user.id = :userId
+              AND membership.status = :membershipStatus
+              AND membership.organization.status = :organizationStatus
+              AND LOWER(membership.organization.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
+            """)
+    Page<Organization> searchOrganizationsForUser(
+            @org.springframework.data.repository.query.Param("userId") Long userId,
+            @org.springframework.data.repository.query.Param("membershipStatus") MembershipStatus membershipStatus,
+            @org.springframework.data.repository.query.Param("organizationStatus") com.ezra_anotida.invoice_maker.enums.OrganizationStatus organizationStatus,
+            @org.springframework.data.repository.query.Param("keyword") String keyword,
+            Pageable pageable
+    );
 }

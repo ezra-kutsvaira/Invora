@@ -4,6 +4,10 @@ import com.ezra_anotida.invoice_maker.dto.organization.CreateOrganizationRequest
 import com.ezra_anotida.invoice_maker.dto.organization.OrganizationResponse;
 import com.ezra_anotida.invoice_maker.dto.organization.UpdateOrganizationRequest;
 import com.ezra_anotida.invoice_maker.entity.Organization;
+import com.ezra_anotida.invoice_maker.entity.OrganizationMembership;
+import com.ezra_anotida.invoice_maker.entity.User;
+import com.ezra_anotida.invoice_maker.enums.MembershipStatus;
+import com.ezra_anotida.invoice_maker.enums.OrganizationRole;
 import com.ezra_anotida.invoice_maker.enums.OrganizationStatus;
 import com.ezra_anotida.invoice_maker.exception.DuplicateResourceException;
 import com.ezra_anotida.invoice_maker.exception.InvalidRequestException;
@@ -11,7 +15,12 @@ import com.ezra_anotida.invoice_maker.exception.InvalidResourceStateException;
 import com.ezra_anotida.invoice_maker.exception.ResourceNotFoundException;
 import com.ezra_anotida.invoice_maker.mapper.OrganizationMapper;
 import com.ezra_anotida.invoice_maker.repository.OrganizationRepository;
+import com.ezra_anotida.invoice_maker.repository.OrganizationMembershipRepository;
+import com.ezra_anotida.invoice_maker.repository.UserRepository;
+import com.ezra_anotida.invoice_maker.security.authorization.CurrentUserService;
+import com.ezra_anotida.invoice_maker.security.authorization.OrganizationPermission;
 import com.ezra_anotida.invoice_maker.service.OrganizationService;
+import com.ezra_anotida.invoice_maker.service.OrganizationAuthorizationService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -27,12 +36,26 @@ public class OrganizationServiceImpl implements OrganizationService {
     private static final int MAX_SLUG_LENGTH = 100;
 
     private final OrganizationRepository organizationRepository;
-
     private final OrganizationMapper organizationMapper;
+    private final OrganizationMembershipRepository membershipRepository;
+    private final UserRepository userRepository;
+    private final CurrentUserService currentUserService;
+    private final OrganizationAuthorizationService authorizationService;
 
-    public OrganizationServiceImpl(OrganizationRepository organizationRepository, OrganizationMapper organizationMapper) {
+    public OrganizationServiceImpl(
+            OrganizationRepository organizationRepository,
+            OrganizationMapper organizationMapper,
+            OrganizationMembershipRepository membershipRepository,
+            UserRepository userRepository,
+            CurrentUserService currentUserService,
+            OrganizationAuthorizationService authorizationService
+    ) {
         this.organizationRepository = organizationRepository;
         this.organizationMapper = organizationMapper;
+        this.membershipRepository = membershipRepository;
+        this.userRepository = userRepository;
+        this.currentUserService = currentUserService;
+        this.authorizationService = authorizationService;
     }
 
     @Override
@@ -57,12 +80,26 @@ public class OrganizationServiceImpl implements OrganizationService {
 
         Organization savedOrganization = organizationRepository.save(organization);
 
+        Long ownerId = currentUserService.requireUserId();
+        User owner = userRepository.findById(ownerId)
+                .filter(User::isEnabled)
+                .orElseThrow(() -> new ResourceNotFoundException("Active user", "id", ownerId));
+
+        OrganizationMembership ownerMembership = new OrganizationMembership();
+        ownerMembership.setOrganization(savedOrganization);
+        ownerMembership.setUser(owner);
+        ownerMembership.setRole(OrganizationRole.OWNER);
+        ownerMembership.setStatus(MembershipStatus.ACTIVE);
+        membershipRepository.save(ownerMembership);
+
         return organizationMapper.toResponse(savedOrganization);
     }
 
     @Override
     @Transactional(readOnly = true)
     public OrganizationResponse getOrganizationById(Long organizationId) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.ORGANIZATION_READ);
 
         Organization organization = findOrganizationById(organizationId);
 
@@ -79,6 +116,8 @@ public class OrganizationServiceImpl implements OrganizationService {
                         .findBySlugIgnoreCase(normalizedSlug)
                         .orElseThrow(() -> new ResourceNotFoundException("Organization", "slug", normalizedSlug));
 
+        authorizationService.requirePermission(organization.getId(), OrganizationPermission.ORGANIZATION_READ);
+
         return organizationMapper.toResponse(organization);
     }
 
@@ -87,8 +126,8 @@ public class OrganizationServiceImpl implements OrganizationService {
     public Page<OrganizationResponse> getAllOrganizations(Pageable pageable) {
         validatePageable(pageable);
 
-        return organizationRepository
-                .findAll(pageable)
+        return membershipRepository
+                .findOrganizationsForUser(currentUserService.requireUserId(), MembershipStatus.ACTIVE, OrganizationStatus.ACTIVE, pageable)
                 .map(organizationMapper::toResponse);
     }
 
@@ -98,8 +137,8 @@ public class OrganizationServiceImpl implements OrganizationService {
 
         validatePageable(pageable);
 
-        return organizationRepository
-                .findByStatus(OrganizationStatus.ACTIVE, pageable)
+        return membershipRepository
+                .findOrganizationsForUser(currentUserService.requireUserId(), MembershipStatus.ACTIVE, OrganizationStatus.ACTIVE, pageable)
                 .map(organizationMapper::toResponse);
     }
 
@@ -113,16 +152,15 @@ public class OrganizationServiceImpl implements OrganizationService {
             throw new InvalidRequestException("Search keyword cannot be blank");
         }
 
-        return organizationRepository
-                .findByNameContainingIgnoreCase(
-                        keyword.trim(),
-                        pageable
-                )
+        return membershipRepository
+                .searchOrganizationsForUser(currentUserService.requireUserId(), MembershipStatus.ACTIVE, OrganizationStatus.ACTIVE, keyword.trim(), pageable)
                 .map(organizationMapper::toResponse);
     }
 
     @Override
     public OrganizationResponse updateOrganization(Long organizationId, UpdateOrganizationRequest request) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.ORGANIZATION_MANAGE);
 
         if (request == null) {
             throw new InvalidRequestException("Update organization request cannot be null");
@@ -168,6 +206,8 @@ public class OrganizationServiceImpl implements OrganizationService {
     @Override
     public void deactivateOrganization(Long organizationId) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.ORGANIZATION_MANAGE);
+
         Organization organization = findOrganizationById(organizationId);
 
         if(organization.getStatus() == OrganizationStatus.INACTIVE){
@@ -185,6 +225,8 @@ public class OrganizationServiceImpl implements OrganizationService {
 
     @Override
     public OrganizationResponse reactivateOrganization(Long organizationId) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.ORGANIZATION_MANAGE);
 
         Organization organization = findOrganizationById(organizationId);
 
@@ -205,6 +247,8 @@ public class OrganizationServiceImpl implements OrganizationService {
 
     @Override
     public void suspendOrganization(Long organizationId) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.ORGANIZATION_MANAGE);
 
         Organization organization = findOrganizationById(organizationId);
 

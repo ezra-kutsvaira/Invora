@@ -12,6 +12,8 @@ import com.ezra_anotida.invoice_maker.exception.ResourceNotFoundException;
 import com.ezra_anotida.invoice_maker.repository.CustomerRepository;
 import com.ezra_anotida.invoice_maker.repository.OrganizationRepository;
 import com.ezra_anotida.invoice_maker.service.CustomerService;
+import com.ezra_anotida.invoice_maker.service.OrganizationAuthorizationService;
+import com.ezra_anotida.invoice_maker.security.authorization.OrganizationPermission;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
@@ -22,15 +24,19 @@ public class CustomerServiceImpl implements CustomerService {
     private final CustomerRepository customerRepository;
     private final OrganizationRepository organizationRepository;
     private final CustomerMapper customerMapper;
+    private final OrganizationAuthorizationService authorizationService;
 
-    public CustomerServiceImpl(CustomerRepository customerRepository, OrganizationRepository organizationRepository, CustomerMapper customerMapper) {
+    public CustomerServiceImpl(CustomerRepository customerRepository, OrganizationRepository organizationRepository, CustomerMapper customerMapper, OrganizationAuthorizationService authorizationService) {
         this.customerRepository = customerRepository;
         this.organizationRepository = organizationRepository;
         this.customerMapper = customerMapper;
+        this.authorizationService = authorizationService;
     }
 
     @Override
     public CustomerResponse createCustomer(Long organizationId, CreateCustomerRequest request) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.CUSTOMER_MANAGE);
 
         Organization organization = findActiveOrganization(organizationId);
 
@@ -50,11 +56,15 @@ public class CustomerServiceImpl implements CustomerService {
     @Override @Transactional(readOnly = true)
     public CustomerResponse getCustomerById(Long organizationId, Long customerId) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.CUSTOMER_READ);
+
         return customerMapper.toResponse(findCustomer(organizationId, customerId));
     }
 
     @Override @Transactional(readOnly = true)
     public List<CustomerResponse> getAllCustomers(Long organizationId) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.CUSTOMER_READ);
 
         findActiveOrganization(organizationId);
 
@@ -64,6 +74,8 @@ public class CustomerServiceImpl implements CustomerService {
     @Override @Transactional(readOnly = true)
     public List<CustomerSummaryResponse> getCustomerSummaries(Long organizationId) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.CUSTOMER_READ);
+
         findActiveOrganization(organizationId);
 
         return customerMapper.toSummaryResponseList(customerRepository.findByOrganizationIdAndActiveTrue(organizationId));
@@ -71,6 +83,8 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     public CustomerResponse updateCustomer(Long organizationId, Long customerId, UpdateCustomerRequest request) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.CUSTOMER_MANAGE);
 
         Customer customer = findCustomer(organizationId, customerId);
 
@@ -86,6 +100,8 @@ public class CustomerServiceImpl implements CustomerService {
     @Override
     public void deactivateCustomer(Long organizationId, Long customerId) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.CUSTOMER_MANAGE);
+
         Customer customer = findCustomer(organizationId, customerId);
 
         if (!Boolean.TRUE.equals(customer.getActive())) {
@@ -100,6 +116,8 @@ public class CustomerServiceImpl implements CustomerService {
     @Override @Transactional(readOnly = true)
     public List<CustomerResponse> searchCustomers(Long organizationId, String keyword) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.CUSTOMER_READ);
+
         findActiveOrganization(organizationId);
 
         if (keyword == null || keyword.isBlank()) {
@@ -111,6 +129,8 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     public CustomerResponse reactivateCustomer(Long organizationId, Long customerId) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.CUSTOMER_MANAGE);
 
         Customer customer = findCustomer(organizationId, customerId);
 
@@ -125,6 +145,8 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override @Transactional(readOnly = true)
     public List<CustomerResponse> getInactiveCustomers(Long organizationId) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.CUSTOMER_READ);
 
         findActiveOrganization(organizationId);
 

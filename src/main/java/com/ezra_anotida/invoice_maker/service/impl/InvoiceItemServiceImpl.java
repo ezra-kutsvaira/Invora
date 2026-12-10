@@ -9,6 +9,8 @@ import com.ezra_anotida.invoice_maker.exception.InvalidResourceStateException;
 import com.ezra_anotida.invoice_maker.exception.ResourceNotFoundException;
 import com.ezra_anotida.invoice_maker.repository.*;
 import com.ezra_anotida.invoice_maker.service.InvoiceItemService;
+import com.ezra_anotida.invoice_maker.service.OrganizationAuthorizationService;
+import com.ezra_anotida.invoice_maker.security.authorization.OrganizationPermission;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
@@ -26,17 +28,21 @@ public class InvoiceItemServiceImpl implements InvoiceItemService {
     private final InvoiceItemMapper mapper;
 
     private final InvoiceCalculationService calculationService;
+    private final OrganizationAuthorizationService authorizationService;
 
-    public InvoiceItemServiceImpl(InvoiceItemRepository itemRepository, InvoiceRepository invoiceRepository, ProductRepository productRepository, InvoiceItemMapper mapper, InvoiceCalculationService calculationService) {
+    public InvoiceItemServiceImpl(InvoiceItemRepository itemRepository, InvoiceRepository invoiceRepository, ProductRepository productRepository, InvoiceItemMapper mapper, InvoiceCalculationService calculationService, OrganizationAuthorizationService authorizationService) {
         this.itemRepository = itemRepository;
         this.invoiceRepository = invoiceRepository;
         this.productRepository = productRepository;
         this.mapper = mapper;
         this.calculationService = calculationService;
+        this.authorizationService = authorizationService;
     }
 
     @Override
     public InvoiceItemResponse addItemToInvoice(Long organizationId, Long invoiceId, CreateInvoiceItemRequest request) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.INVOICE_UPDATE);
 
         Invoice invoice = findInvoice(organizationId, invoiceId);
 
@@ -64,12 +70,16 @@ public class InvoiceItemServiceImpl implements InvoiceItemService {
     @Override @Transactional(readOnly = true)
     public InvoiceItemResponse getInvoiceItemById(Long organizationId, Long itemId) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.INVOICE_READ);
+
         return mapper.toResponse(findItem(organizationId, itemId));
 
     }
 
     @Override @Transactional(readOnly = true)
     public List<InvoiceItemResponse> getItemsByInvoice(Long organizationId, Long invoiceId) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.INVOICE_READ);
 
         findInvoice(organizationId, invoiceId);
 
@@ -78,6 +88,8 @@ public class InvoiceItemServiceImpl implements InvoiceItemService {
 
     @Override
     public InvoiceItemResponse updateInvoiceItem(Long organizationId, Long invoiceId, Long itemId, UpdateInvoiceItemRequest request) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.INVOICE_UPDATE);
 
         InvoiceItem item = findItem(organizationId, itemId);
 
@@ -104,6 +116,8 @@ public class InvoiceItemServiceImpl implements InvoiceItemService {
 
     @Override
     public void removeInvoiceItem(Long organizationId, Long invoiceId, Long itemId) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.INVOICE_UPDATE);
 
         InvoiceItem item = findItem(organizationId, itemId);
 

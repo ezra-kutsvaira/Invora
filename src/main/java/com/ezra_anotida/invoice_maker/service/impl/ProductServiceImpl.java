@@ -11,6 +11,8 @@ import com.ezra_anotida.invoice_maker.exception.ResourceNotFoundException;
 import com.ezra_anotida.invoice_maker.repository.OrganizationRepository;
 import com.ezra_anotida.invoice_maker.repository.ProductRepository;
 import com.ezra_anotida.invoice_maker.service.ProductService;
+import com.ezra_anotida.invoice_maker.service.OrganizationAuthorizationService;
+import com.ezra_anotida.invoice_maker.security.authorization.OrganizationPermission;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
@@ -22,15 +24,19 @@ public class ProductServiceImpl implements ProductService {
     private final ProductRepository productRepository;
     private final OrganizationRepository organizationRepository;
     private final ProductMapper productMapper;
+    private final OrganizationAuthorizationService authorizationService;
 
-    public ProductServiceImpl(ProductRepository productRepository, OrganizationRepository organizationRepository, ProductMapper productMapper) {
+    public ProductServiceImpl(ProductRepository productRepository, OrganizationRepository organizationRepository, ProductMapper productMapper, OrganizationAuthorizationService authorizationService) {
         this.productRepository = productRepository;
         this.organizationRepository = organizationRepository;
         this.productMapper = productMapper;
+        this.authorizationService = authorizationService;
     }
 
     @Override
     public ProductResponse createProduct(Long organizationId, CreateProductRequest request) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.PRODUCT_MANAGE);
 
         Organization organization = findActiveOrganization(organizationId);
 
@@ -55,11 +61,15 @@ public class ProductServiceImpl implements ProductService {
     @Override @Transactional(readOnly = true)
     public ProductResponse getProductById(Long organizationId, Long productId) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.PRODUCT_READ);
+
         return productMapper.toResponse(findProduct(organizationId, productId));
     }
 
     @Override @Transactional(readOnly = true)
     public List<ProductResponse> getAllProducts(Long organizationId) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.PRODUCT_READ);
 
         findActiveOrganization(organizationId);
 
@@ -70,6 +80,8 @@ public class ProductServiceImpl implements ProductService {
     @Override @Transactional(readOnly = true)
     public List<ProductSummaryResponse> getProductSummaries(Long organizationId) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.PRODUCT_READ);
+
         findActiveOrganization(organizationId);
 
         return productMapper.toSummaryResponseList(productRepository
@@ -78,6 +90,8 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public ProductResponse updateProduct(Long organizationId, Long productId, UpdateProductRequest request) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.PRODUCT_MANAGE);
 
         Product product = findProduct(organizationId, productId);
 
@@ -96,6 +110,8 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public void deleteProduct(Long organizationId, Long productId) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.PRODUCT_MANAGE);
+
         Product product = findProduct(organizationId, productId);
 
         product.setActive(false);
@@ -105,6 +121,8 @@ public class ProductServiceImpl implements ProductService {
 
     @Override @Transactional(readOnly = true)
     public List<ProductResponse> searchProducts(Long organizationId, String keyword) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.PRODUCT_READ);
 
         findActiveOrganization(organizationId);
 
@@ -117,6 +135,8 @@ public class ProductServiceImpl implements ProductService {
     @Override @Transactional(readOnly = true)
     public List<ProductResponse> getProductsByCategory(Long organizationId, String category) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.PRODUCT_READ);
+
         findActiveOrganization(organizationId);
 
         validateCategory(category);
@@ -128,6 +148,8 @@ public class ProductServiceImpl implements ProductService {
     @Override @Transactional(readOnly = true)
     public List<ProductResponse> getAllActiveProducts(Long organizationId) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.PRODUCT_READ);
+
         findActiveOrganization(organizationId);
 
         return productMapper.toResponseList(productRepository.findByOrganizationIdAndActiveTrue(organizationId));
@@ -135,6 +157,8 @@ public class ProductServiceImpl implements ProductService {
 
     @Override @Transactional(readOnly = true)
     public List<ProductResponse> getAllActiveProductsByCategory(Long organizationId, String category) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.PRODUCT_READ);
 
         findActiveOrganization(organizationId);
 

@@ -16,6 +16,8 @@ import com.ezra_anotida.invoice_maker.exception.ResourceNotFoundException;
 import com.ezra_anotida.invoice_maker.repository.OrganizationMembershipRepository;
 import com.ezra_anotida.invoice_maker.repository.OrganizationRepository;
 import com.ezra_anotida.invoice_maker.repository.UserRepository;
+import com.ezra_anotida.invoice_maker.security.authorization.OrganizationPermission;
+import com.ezra_anotida.invoice_maker.service.OrganizationAuthorizationService;
 import com.ezra_anotida.invoice_maker.service.OrganizationMembershipService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -29,20 +31,37 @@ public class OrganizationMembershipServiceImpl implements OrganizationMembership
     private final OrganizationMembershipRepository membershipRepository;
     private final OrganizationRepository organizationRepository;
     private final UserRepository userRepository;
+    private final OrganizationAuthorizationService authorizationService;
 
-    public OrganizationMembershipServiceImpl(OrganizationMembershipRepository membershipRepository, OrganizationRepository organizationRepository, UserRepository userRepository) {
+    public OrganizationMembershipServiceImpl(
+            OrganizationMembershipRepository membershipRepository,
+            OrganizationRepository organizationRepository,
+            UserRepository userRepository,
+            OrganizationAuthorizationService authorizationService
+    ) {
         this.membershipRepository = membershipRepository;
         this.organizationRepository = organizationRepository;
         this.userRepository = userRepository;
+        this.authorizationService = authorizationService;
     }
 
     @Override
     public OrganizationMembershipResponse addMember(Long organizationId, CreateOrganizationMembershipRequest request) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.MEMBERSHIP_MANAGE);
+
         validateId(organizationId, "Organization");
 
         if (request == null){
             throw new InvalidRequestException("Membership request is required");
+        }
+
+        if (request.role() == null) {
+            throw new InvalidRequestException("Membership role is required");
+        }
+
+        if (request.role() == OrganizationRole.OWNER) {
+            throw new InvalidRequestException("Owner role can only be assigned during organization creation");
         }
 
         Organization organization = findActiveOrganization(organizationId);
@@ -72,12 +91,16 @@ public class OrganizationMembershipServiceImpl implements OrganizationMembership
     @Transactional(readOnly = true)
     public OrganizationMembershipResponse getMember(Long organizationId, Long membershipId) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.MEMBERSHIP_READ);
+
         return toResponse(findMembership(organizationId, membershipId));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<OrganizationMembershipResponse> getMembers(Long organizationId, Pageable pageable) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.MEMBERSHIP_READ);
 
         findActiveOrganization(organizationId);
 
@@ -91,6 +114,8 @@ public class OrganizationMembershipServiceImpl implements OrganizationMembership
     @Override
     public OrganizationMembershipResponse updateMember(Long organizationId, Long membershipId, UpdateOrganizationMembershipRequest request) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.MEMBERSHIP_MANAGE);
+
         if (request == null) throw new InvalidRequestException("Membership update request is required");
 
         OrganizationMembership membership = findMembership(organizationId, membershipId);
@@ -99,6 +124,14 @@ public class OrganizationMembershipServiceImpl implements OrganizationMembership
 
         if (newRole == null && newStatus == null) {
             throw new InvalidRequestException("At least one membership field must be provided");
+        }
+
+        if (newRole == OrganizationRole.OWNER) {
+            throw new InvalidRequestException("Owner role transfer is not supported by this endpoint");
+        }
+
+        if (membership.getRole() == OrganizationRole.OWNER) {
+            throw new InvalidResourceStateException("The organization owner cannot be changed through this endpoint");
         }
 
         if (newRole != null) membership.setRole(newRole);
@@ -110,7 +143,13 @@ public class OrganizationMembershipServiceImpl implements OrganizationMembership
     @Override
     public void removeMember(Long organizationId, Long membershipId) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.MEMBERSHIP_MANAGE);
+
         OrganizationMembership membership = findMembership(organizationId, membershipId);
+
+        if (membership.getRole() == OrganizationRole.OWNER) {
+            throw new InvalidResourceStateException("The organization owner cannot be removed through this endpoint");
+        }
 
         membership.setStatus(MembershipStatus.REMOVED);
 

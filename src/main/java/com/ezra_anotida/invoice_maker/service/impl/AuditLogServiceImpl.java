@@ -10,6 +10,9 @@ import com.ezra_anotida.invoice_maker.exception.ResourceNotFoundException;
 import com.ezra_anotida.invoice_maker.repository.AuditLogRepository;
 import com.ezra_anotida.invoice_maker.repository.OrganizationRepository;
 import com.ezra_anotida.invoice_maker.service.AuditLogService;
+import com.ezra_anotida.invoice_maker.service.OrganizationAuthorizationService;
+import com.ezra_anotida.invoice_maker.security.authorization.CurrentUserService;
+import com.ezra_anotida.invoice_maker.security.authorization.OrganizationPermission;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
@@ -30,11 +33,21 @@ public class AuditLogServiceImpl implements AuditLogService {
     private final AuditLogRepository repository;
 
     private final OrganizationRepository organizationRepository;
+    private final OrganizationAuthorizationService authorizationService;
+    private final CurrentUserService currentUserService;
 
-    public AuditLogServiceImpl(AuditLogMapper mapper, AuditLogRepository repository, OrganizationRepository organizationRepository) {
+    public AuditLogServiceImpl(
+            AuditLogMapper mapper,
+            AuditLogRepository repository,
+            OrganizationRepository organizationRepository,
+            OrganizationAuthorizationService authorizationService,
+            CurrentUserService currentUserService
+    ) {
         this.mapper = mapper;
         this.repository = repository;
         this.organizationRepository = organizationRepository;
+        this.authorizationService = authorizationService;
+        this.currentUserService = currentUserService;
     }
 
     @Override
@@ -52,7 +65,8 @@ public class AuditLogServiceImpl implements AuditLogService {
 
         String normalizedDetails = optionalText(details, "Details", MAX_DESCRIPTION_LENGTH);
 
-        AuditLog log = mapper.toEntity(new CreateAuditLogRequest(normalizedAction, normalizedEntity, entityId, normalizedDetails, "SYSTEM"));
+        String actorId = currentUserService.requireUserId().toString();
+        AuditLog log = mapper.toEntity(new CreateAuditLogRequest(normalizedAction, normalizedEntity, entityId, normalizedDetails, actorId));
 
         log.setOrganization(organization);
 
@@ -62,11 +76,15 @@ public class AuditLogServiceImpl implements AuditLogService {
     @Override @Transactional(readOnly = true)
     public AuditLogResponse getAuditLogById(Long organizationId, Long auditLogId) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.AUDIT_READ);
+
         return mapper.toResponse(findLog(organizationId, auditLogId));
     }
 
     @Override @Transactional(readOnly = true)
     public List<AuditLogResponse> getAllAuditLogs(Long organizationId) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.AUDIT_READ);
 
         findActiveOrganization(organizationId);
 
@@ -75,6 +93,8 @@ public class AuditLogServiceImpl implements AuditLogService {
 
     @Override @Transactional(readOnly = true)
     public List<AuditLogResponse> getAuditLogsByEntity(Long organizationId, String entityType, Long entityId) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.AUDIT_READ);
 
         findActiveOrganization(organizationId);
 
@@ -88,6 +108,8 @@ public class AuditLogServiceImpl implements AuditLogService {
     @Override @Transactional(readOnly = true)
     public List<AuditLogResponse> getAuditLogsByAction(Long organizationId, String action) {
 
+        authorizationService.requirePermission(organizationId, OrganizationPermission.AUDIT_READ);
+
         findActiveOrganization(organizationId);
 
         String normalized = requiredText(action, "Action", MAX_ACTION_LENGTH);
@@ -97,6 +119,8 @@ public class AuditLogServiceImpl implements AuditLogService {
 
     @Override @Transactional(readOnly = true)
     public List<AuditLogResponse> getAuditLogsBetween(Long organizationId, LocalDateTime startDate, LocalDateTime endDate) {
+
+        authorizationService.requirePermission(organizationId, OrganizationPermission.AUDIT_READ);
 
         findActiveOrganization(organizationId);
 

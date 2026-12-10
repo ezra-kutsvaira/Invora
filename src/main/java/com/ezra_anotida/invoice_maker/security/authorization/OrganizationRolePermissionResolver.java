@@ -1,6 +1,5 @@
 package com.ezra_anotida.invoice_maker.security.authorization;
 
-import com.ezra_anotida.invoice_maker.entity.Organization;
 import com.ezra_anotida.invoice_maker.enums.OrganizationRole;
 
 import java.util.EnumSet;
@@ -18,6 +17,7 @@ public class OrganizationRolePermissionResolver {
                     OrganizationPermission.ORGANIZATION_READ,
                     OrganizationPermission.MEMBERSHIP_READ,
                     OrganizationPermission.CUSTOMER_READ,
+                    OrganizationPermission.PRODUCT_READ,
                     OrganizationPermission.CURRENCY_READ,
                     OrganizationPermission.COMPANY_PROFILE_READ,
                     OrganizationPermission.INVOICE_READ,
@@ -35,6 +35,7 @@ public class OrganizationRolePermissionResolver {
             EnumSet.of(
                     OrganizationPermission.ORGANIZATION_READ,
                     OrganizationPermission.CUSTOMER_READ,
+                    OrganizationPermission.PRODUCT_READ,
                     OrganizationPermission.CURRENCY_READ,
                     OrganizationPermission.COMPANY_PROFILE_READ,
                     OrganizationPermission.INVOICE_READ,
@@ -49,6 +50,7 @@ public class OrganizationRolePermissionResolver {
             EnumSet.of(
                     OrganizationPermission.ORGANIZATION_READ,
                     OrganizationPermission.CUSTOMER_READ,
+                    OrganizationPermission.PRODUCT_READ,
                     OrganizationPermission.CURRENCY_READ,
                     OrganizationPermission.COMPANY_PROFILE_READ,
                     OrganizationPermission.INVOICE_READ,

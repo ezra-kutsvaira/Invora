@@ -33,6 +33,20 @@ services:
       DATABASE_USERNAME: "${POSTGRES_USER:-invora_user}"
       DATABASE_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
       SERVER_PORT: 8080
+      JWT_PUBLIC_KEY_LOCATION: "file:/app/keys/public-key.pem"
+      JWT_PRIVATE_KEY_LOCATION: "file:/app/keys/private-key.pem"
+      MAIL_HOST: "${MAIL_HOST:-localhost}"
+      MAIL_PORT: "${MAIL_PORT:-25}"
+      MAIL_USERNAME: "${MAIL_USERNAME:-}"
+      MAIL_PASSWORD: "${MAIL_PASSWORD:-}"
+      MAIL_SMTP_AUTH: "${MAIL_SMTP_AUTH:-false}"
+      MAIL_SMTP_STARTTLS: "${MAIL_SMTP_STARTTLS:-false}"
+      MAIL_FROM: "${MAIL_FROM:-no-reply@invora.local}"
+      FRONTEND_BASE_URL: "${FRONTEND_BASE_URL:-http://localhost:3000}"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:3000}"
+
+    volumes:
+      - ./keys:/app/keys:ro
 
     ports:
       - "${APPLICATION_PORT:-8080}:8080"

@@ -71,7 +71,7 @@ public class OrganizationController {
          return ResponseEntity.ok(organizationResponse);
     }
 
-    @PutMapping("/organizationId")
+    @PutMapping("/{organizationId}")
     public ResponseEntity<OrganizationResponse> updateOrganization(@PathVariable Long organizationId, @Valid @RequestBody UpdateOrganizationRequest updateOrganizationRequest){
 
         OrganizationResponse organizationResponse = organizationService.updateOrganization(organizationId, updateOrganizationRequest);
@@ -79,7 +79,7 @@ public class OrganizationController {
         return ResponseEntity.ok(organizationResponse);
     }
 
-    @PatchMapping("/organizationId")
+    @PatchMapping("/{organizationId}")
     public ResponseEntity<Void> deactivateOrganization(@PathVariable Long organizationId){
 
         organizationService.deactivateOrganization(organizationId);

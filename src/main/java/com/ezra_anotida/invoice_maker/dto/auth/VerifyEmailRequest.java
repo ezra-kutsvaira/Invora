@@ -1,4 +1,5 @@
 package com.ezra_anotida.invoice_maker.dto.auth;
 
-public record VerifyEmailRequest() {
-}
+import jakarta.validation.constraints.NotBlank;
+
+public record VerifyEmailRequest(@NotBlank String token) { }
